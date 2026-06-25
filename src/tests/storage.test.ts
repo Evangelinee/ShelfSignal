@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  DEFAULT_ANALYSIS_PREFERENCES,
   classifyTaskFeedback,
   clearTaskFeedback,
   createStoredTaskFeedback,
+  readAnalysisPreferences,
+  readDatasetHistory,
   readTaskFeedback,
+  saveAnalysisPreferences,
+  saveDatasetHistoryEntry,
   saveTaskFeedback,
 } from "../lib/storage";
 
@@ -58,5 +63,47 @@ describe("task feedback", () => {
     expect(readTaskFeedback(storage)["task-1"]).toEqual(record);
     clearTaskFeedback(storage);
     expect(readTaskFeedback(storage)).toEqual({});
+  });
+});
+
+describe("pilot configuration storage", () => {
+  it("stores bounded preferences and dataset metadata without raw rows", () => {
+    const storage = memoryStorage();
+    const preferences = saveAnalysisPreferences(
+      {
+        minimumRiskScore: 120,
+        minimumDailyDemand: -1,
+        freshnessWarningHours: 0,
+      },
+      storage,
+    );
+
+    expect(preferences).toEqual({
+      minimumRiskScore: 100,
+      minimumDailyDemand: 0,
+      freshnessWarningHours: 1,
+    });
+    expect(readAnalysisPreferences(storage)).toEqual(preferences);
+
+    saveDatasetHistoryEntry(
+      {
+        capturedAt: "2026-06-26T00:00:00.000Z",
+        sourceLabel: "Uploaded CSV files",
+        inventoryAsOf: "2026-06-25",
+        transactionAsOf: "2026-06-25T12:00:00.000Z",
+        inventoryRows: 10,
+        transactionRows: 20,
+        productRows: 3,
+      },
+      storage,
+    );
+
+    expect(readDatasetHistory(storage)).toEqual([
+      expect.objectContaining({
+        inventoryAsOf: "2026-06-25",
+        inventoryRows: 10,
+      }),
+    ]);
+    expect(readAnalysisPreferences()).toEqual(DEFAULT_ANALYSIS_PREFERENCES);
   });
 });

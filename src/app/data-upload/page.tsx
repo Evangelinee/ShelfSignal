@@ -2,6 +2,7 @@
 
 import {
   AlertCircle,
+  Clock3,
   CheckCircle2,
   ClipboardCheck,
   FileUp,
@@ -22,8 +23,15 @@ import { loadBundledDemoData, type BrowserDatasets } from "../../lib/demoData";
 import {
   clearTaskFeedback,
   createStoredTaskFeedback,
+  DEFAULT_ANALYSIS_PREFERENCES,
+  readAnalysisPreferences,
+  readDatasetHistory,
   readTaskFeedback,
+  saveAnalysisPreferences,
+  saveDatasetHistoryEntry,
   saveTaskFeedback,
+  type AnalysisPreferences,
+  type DatasetHistoryEntry,
   TASK_FEEDBACK_NOTICE,
   type StoredTaskFeedback,
 } from "../../lib/storage";
@@ -159,8 +167,16 @@ export default function DataUploadPage() {
   const [page, setPage] = useState(0);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [preferences, setPreferences] = useState<AnalysisPreferences>({
+    ...DEFAULT_ANALYSIS_PREFERENCES,
+  });
+  const [history, setHistory] = useState<DatasetHistoryEntry[]>([]);
 
-  useEffect(() => setFeedback(readTaskFeedback()), []);
+  useEffect(() => {
+    setFeedback(readTaskFeedback());
+    setPreferences(readAnalysisPreferences());
+    setHistory(readDatasetHistory());
+  }, []);
 
   const validations = useMemo(
     () => ({
@@ -186,6 +202,33 @@ export default function DataUploadPage() {
       combinedValidation.inventoryDaily.isValid &&
       combinedValidation.productMaster.isValid,
   );
+
+  const latestInventoryDate =
+    combinedValidation?.inventoryDaily.validRows
+      .map(({ date }) => date)
+      .sort()
+      .at(-1) ?? "";
+  const latestTransactionDate =
+    combinedValidation?.transactions.validRows
+      .map(({ transactionDate }) => transactionDate)
+      .sort()
+      .at(-1) ?? "";
+  const dataAgeHours = latestInventoryDate
+    ? Math.max(
+        0,
+        Math.floor(
+          (Date.now() - Date.parse(`${latestInventoryDate.slice(0, 10)}T23:59:59Z`)) /
+            3_600_000,
+        ),
+      )
+    : undefined;
+  const isStale =
+    dataAgeHours !== undefined &&
+    dataAgeHours > preferences.freshnessWarningHours;
+  const feedbackRecords = Object.values(feedback);
+  const falseAlerts = feedbackRecords.filter(
+    ({ outcome }) => outcome === "FALSE_ALERT",
+  ).length;
 
   async function upload(key: FileKey, file?: File) {
     if (!file) return;
@@ -248,7 +291,25 @@ export default function DataUploadPage() {
             productMaster: datasets.productMaster!,
           },
           associationRules: rules,
+          alertThresholds: {
+            minimumRiskScore: preferences.minimumRiskScore,
+            minimumDailyDemand: preferences.minimumDailyDemand,
+          },
         });
+        const entry: DatasetHistoryEntry = {
+          capturedAt: new Date().toISOString(),
+          sourceLabel: Object.values(fileNames).some((name) =>
+            name?.startsWith("Bundled"),
+          )
+            ? "Bundled demo"
+            : "Uploaded CSV files",
+          inventoryAsOf: latestInventoryDate,
+          transactionAsOf: latestTransactionDate,
+          inventoryRows: validated.inventoryDaily.validRowCount,
+          transactionRows: validated.transactions.validRowCount,
+          productRows: validated.productMaster.validRowCount,
+        };
+        setHistory(saveDatasetHistoryEntry(entry));
         setAnalysis(result);
         setPage(0);
         setMessage(`Analysis completed locally: ${result.recommendedTasks.length} tasks generated.`);
@@ -291,7 +352,11 @@ export default function DataUploadPage() {
         </p>
       </header>
       <div style={{ ...card, background: "#edf7f3", marginBottom: 20 }}>
-        <strong>{TASK_FEEDBACK_NOTICE}</strong>
+        <strong>Decision support, not real-time inventory truth.</strong>
+        <p style={{ marginBottom: 0 }}>
+          {TASK_FEEDBACK_NOTICE} Periodic ERP/POS exports can be loaded hourly,
+          daily, or per shift; no live ERP connection is implied.
+        </p>
       </div>
 
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 20 }}>
@@ -359,6 +424,87 @@ export default function DataUploadPage() {
             </article>
           );
         })}
+      </section>
+
+      <section className="app-card" style={{ marginTop: 18 }}>
+        <h2>Data freshness and alert calibration</h2>
+        <p className="app-muted">
+          Configure cautious pilot thresholds. Settings are stored only in this
+          browser and should be calibrated against staff-confirmed outcomes.
+        </p>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 14 }}>
+          <label>
+            <span>Minimum risk score</span>
+            <input
+              type="number"
+              min="0"
+              max="100"
+              value={preferences.minimumRiskScore}
+              onChange={(event) =>
+                setPreferences((current) =>
+                  saveAnalysisPreferences({
+                    ...current,
+                    minimumRiskScore: Number(event.target.value),
+                  }),
+                )
+              }
+              style={inputStyle()}
+            />
+          </label>
+          <label>
+            <span>Minimum daily demand</span>
+            <input
+              type="number"
+              min="0"
+              step="0.1"
+              value={preferences.minimumDailyDemand}
+              onChange={(event) =>
+                setPreferences((current) =>
+                  saveAnalysisPreferences({
+                    ...current,
+                    minimumDailyDemand: Number(event.target.value),
+                  }),
+                )
+              }
+              style={inputStyle()}
+            />
+          </label>
+          <label>
+            <span>Freshness warning after hours</span>
+            <input
+              type="number"
+              min="1"
+              value={preferences.freshnessWarningHours}
+              onChange={(event) =>
+                setPreferences((current) =>
+                  saveAnalysisPreferences({
+                    ...current,
+                    freshnessWarningHours: Number(event.target.value),
+                  }),
+                )
+              }
+              style={inputStyle()}
+            />
+          </label>
+        </div>
+        {latestInventoryDate && (
+          <p className={`app-note ${isStale ? "app-error" : ""}`} style={{ marginTop: 16 }}>
+            <Clock3 size={15} aria-hidden="true" />
+            Inventory snapshot as of {latestInventoryDate}.{" "}
+            {isStale
+              ? `This is approximately ${dataAgeHours} hours old and exceeds the configured freshness limit.`
+              : "The snapshot is within the configured freshness limit."}
+          </p>
+        )}
+        <p className="app-note" style={{ marginTop: 12 }}>
+          Calibration guidance: {feedbackRecords.length} staff outcomes saved,
+          including {falseAlerts} false alerts.{" "}
+          {feedbackRecords.length < 5
+            ? "Collect at least five confirmed outcomes before changing thresholds materially."
+            : falseAlerts / feedbackRecords.length > 0.3
+              ? "The false-alert share is elevated; consider raising the minimum risk score cautiously."
+              : "Current feedback does not suggest an immediate threshold increase."}
+        </p>
       </section>
 
       <div style={{ margin: "24px 0", display: "flex", alignItems: "center", gap: 16 }}>
@@ -440,6 +586,42 @@ export default function DataUploadPage() {
           </div>
         </section>
       )}
+      <section className="app-card" style={{ marginTop: 18 }}>
+        <h2>Recent local analysis history</h2>
+        <p className="app-muted">
+          Only file metadata and row counts are retained; raw uploaded records
+          remain in browser memory and are not saved here.
+        </p>
+        {history.length === 0 ? (
+          <p>No previous analysis runs are stored in this browser.</p>
+        ) : (
+          <div className="data-table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Run</th>
+                  <th>Source</th>
+                  <th>Inventory as of</th>
+                  <th>Rows</th>
+                </tr>
+              </thead>
+              <tbody>
+                {history.map((entry) => (
+                  <tr key={entry.capturedAt}>
+                    <td>{new Date(entry.capturedAt).toLocaleString()}</td>
+                    <td>{entry.sourceLabel}</td>
+                    <td>{entry.inventoryAsOf || "Unknown"}</td>
+                    <td>
+                      {entry.transactionRows} sales / {entry.inventoryRows} inventory /{" "}
+                      {entry.productRows} products
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </AppShell>
   );
 }

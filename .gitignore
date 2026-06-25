@@ -5,3 +5,6 @@ out/
 data/raw/
 data/private/
 coverage/
+.dev-server.*.log
+
+.vercel

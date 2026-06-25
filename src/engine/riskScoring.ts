@@ -29,7 +29,15 @@ export interface InventoryRiskAssessment {
 const DAY_MS = 24 * 60 * 60 * 1000;
 const BASELINE_WINDOW_DAYS = 28;
 const RECENT_WINDOW_DAYS = 7;
-const MIN_MEANINGFUL_BASELINE = 0.1;
+export interface AlertThresholdSettings {
+  minimumRiskScore: number;
+  minimumDailyDemand: number;
+}
+
+export const DEFAULT_ALERT_THRESHOLD_SETTINGS: Readonly<AlertThresholdSettings> = {
+  minimumRiskScore: 50,
+  minimumDailyDemand: 0.1,
+};
 
 export function clamp(value: number, minimum: number, maximum: number): number {
   return Math.min(maximum, Math.max(minimum, value));
@@ -296,13 +304,15 @@ export function calculateInventoryRisk(
 
 export function createInventoryAlerts(
   assessments: readonly InventoryRiskAssessment[],
+  settings: Partial<AlertThresholdSettings> = {},
 ): InventoryAlert[] {
+  const resolved = { ...DEFAULT_ALERT_THRESHOLD_SETTINGS, ...settings };
   return assessments
     .filter(
       (assessment) =>
         assessment.systemOnHand > 0 &&
-        assessment.baselineDailySales >= MIN_MEANINGFUL_BASELINE &&
-        assessment.riskScore >= 50,
+        assessment.baselineDailySales >= resolved.minimumDailyDemand &&
+        assessment.riskScore >= resolved.minimumRiskScore,
     )
     .sort(
       (left, right) =>
@@ -328,6 +338,7 @@ export function createInventoryAlerts(
 export function scoreInventoryRisk(
   transactions: readonly Transaction[],
   inventoryRecords: readonly InventoryDailyRecord[],
+  settings: Partial<AlertThresholdSettings> = {},
 ): {
   assessments: InventoryRiskAssessment[];
   alerts: InventoryAlert[];
@@ -335,6 +346,6 @@ export function scoreInventoryRisk(
   const assessments = calculateInventoryRisk(transactions, inventoryRecords);
   return {
     assessments,
-    alerts: createInventoryAlerts(assessments),
+    alerts: createInventoryAlerts(assessments, settings),
   };
 }

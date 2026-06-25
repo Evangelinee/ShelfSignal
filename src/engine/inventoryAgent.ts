@@ -30,6 +30,10 @@ export interface InventoryAgentInput {
     productMaster: ParsedCsv;
   };
   associationRules?: readonly AssociationRule[];
+  alertThresholds?: {
+    minimumRiskScore?: number;
+    minimumDailyDemand?: number;
+  };
 }
 
 export interface InventoryAgentOptions {
@@ -182,7 +186,7 @@ export function runInventoryOperationsAgent(
       );
       return {
         assessments,
-        alerts: createInventoryAlerts(assessments),
+        alerts: createInventoryAlerts(assessments, input.alertThresholds),
       };
     },
     (result) =>

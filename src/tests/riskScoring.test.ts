@@ -144,4 +144,21 @@ describe("riskScoring", () => {
     );
     expect(alert.reason).toContain("staff check");
   });
+
+  it("applies configurable pilot thresholds without changing the score", () => {
+    const transactions = Array.from({ length: 28 }, (_, day) =>
+      transaction(day, "SKU-1", 5),
+    );
+    const assessment = calculateInventoryRisk(transactions, [
+      inventory(42, "SKU-1", 18, 6),
+    ])[0];
+
+    expect(
+      createInventoryAlerts([assessment], { minimumRiskScore: 90 }),
+    ).toHaveLength(0);
+    expect(
+      createInventoryAlerts([assessment], { minimumDailyDemand: 6 }),
+    ).toHaveLength(0);
+    expect(assessment.riskScore).toBeGreaterThanOrEqual(75);
+  });
 });
