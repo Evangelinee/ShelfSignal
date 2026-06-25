@@ -1,7 +1,16 @@
 "use client";
 
+import {
+  AlertCircle,
+  CheckCircle2,
+  ClipboardCheck,
+  FileUp,
+  LoaderCircle,
+} from "lucide-react";
 import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
 
+import { AppShell } from "../../components/AppShell";
+import { MetricLabel } from "../../components/MetricLabel";
 import { runFPGrowth } from "../../engine/fpGrowth";
 import {
   runInventoryOperationsAgent,
@@ -29,6 +38,7 @@ const card: CSSProperties = {
   borderRadius: 12,
   padding: 20,
   boxShadow: "0 4px 16px rgba(31, 55, 47, 0.06)",
+  transition: "transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease",
 };
 
 const button: CSSProperties = {
@@ -224,24 +234,33 @@ export default function DataUploadPage() {
     setBusy(true);
     setMessage("Running local analysis…");
     window.setTimeout(() => {
-      const validated = validateUploadedDatasets({
-        transactions: datasets.transactions!,
-        inventoryDaily: datasets.inventoryDaily!,
-        productMaster: datasets.productMaster!,
-      });
-      const rules = runFPGrowth(validated.transactions.validRows).rules;
-      const result = runInventoryOperationsAgent({
-        datasets: {
+      try {
+        const validated = validateUploadedDatasets({
           transactions: datasets.transactions!,
           inventoryDaily: datasets.inventoryDaily!,
           productMaster: datasets.productMaster!,
-        },
-        associationRules: rules,
-      });
-      setAnalysis(result);
-      setPage(0);
-      setMessage(`Analysis completed locally: ${result.recommendedTasks.length} tasks generated.`);
-      setBusy(false);
+        });
+        const rules = runFPGrowth(validated.transactions.validRows).rules;
+        const result = runInventoryOperationsAgent({
+          datasets: {
+            transactions: datasets.transactions!,
+            inventoryDaily: datasets.inventoryDaily!,
+            productMaster: datasets.productMaster!,
+          },
+          associationRules: rules,
+        });
+        setAnalysis(result);
+        setPage(0);
+        setMessage(`Analysis completed locally: ${result.recommendedTasks.length} tasks generated.`);
+      } catch (caught) {
+        setMessage(
+          caught instanceof Error
+            ? `Analysis could not be completed: ${caught.message}`
+            : "Analysis could not be completed. Check the validated files and try again.",
+        );
+      } finally {
+        setBusy(false);
+      }
     }, 0);
   }
 
@@ -262,19 +281,29 @@ export default function DataUploadPage() {
   ];
 
   return (
-    <main style={{ maxWidth: 1180, margin: "0 auto", padding: "32px 20px 80px" }}>
-      <a href="/" style={{ color: "#116149" }}>← ShelfSignal</a>
-      <h1>Local data workspace</h1>
-      <p style={{ fontSize: 18 }}>
-        Uploaded data is analysed locally in this browser. It is not uploaded to or stored on a server.
-      </p>
+    <AppShell>
+      <header className="app-page-header">
+        <p className="app-eyebrow">Browser-local analysis</p>
+        <h1>Local data workspace</h1>
+        <p>
+          Validate CSV files and generate explainable inventory review tasks
+          locally; files are not uploaded to or stored on a server.
+        </p>
+      </header>
       <div style={{ ...card, background: "#edf7f3", marginBottom: 20 }}>
         <strong>{TASK_FEEDBACK_NOTICE}</strong>
       </div>
 
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 20 }}>
         <button disabled={busy} onClick={() => loadDemo(false)} style={{ ...button, background: "#d9ebe4", color: "#0e4d3a" }}>
-          Load bundled demo data
+          {busy ? (
+            <span className="app-loading">
+              <LoaderCircle className="app-spinner" size={14} aria-hidden="true" />
+              Working locally…
+            </span>
+          ) : (
+            "Load bundled demo data"
+          )}
         </button>
         <button disabled={busy} onClick={() => loadDemo(true)} style={{ ...button, background: "#fff", color: "#873737", border: "1px solid #d8bcbc" }}>
           Reset Demo
@@ -285,7 +314,7 @@ export default function DataUploadPage() {
         {uploadCards.map(({ key, label, expected }) => {
           const validation = validations[key];
           return (
-            <article key={key} style={card}>
+            <article className="app-card" key={key} style={card}>
               <h2 style={{ marginTop: 0, fontSize: 20 }}>{label}</h2>
               <p style={{ color: "#5e6d67" }}>Expected: {expected}</p>
               <input
@@ -297,14 +326,25 @@ export default function DataUploadPage() {
               <p style={{ fontSize: 14 }}>{fileNames[key] ?? "No file selected"}</p>
               {validation && (
                 <div style={{ fontSize: 14 }}>
-                  <strong style={{ color: validation.isValid ? "#116149" : "#a12828" }}>
+                  <span
+                    className={`app-status ${
+                      validation.isValid ? "app-status-success" : "app-status-error"
+                    }`}
+                  >
+                    {validation.isValid ? (
+                      <CheckCircle2 size={12} aria-hidden="true" />
+                    ) : (
+                      <AlertCircle size={12} aria-hidden="true" />
+                    )}
                     {validation.isValid ? "Valid" : "Needs attention"}
-                  </strong>
+                  </span>
                   <p>
                     {validation.validRowCount} valid · {validation.rejectedRowCount} rejected · {validation.warnings.length} warnings · {validation.errors.length} errors
                   </p>
                   {validation.errors.slice(0, 3).map((item: ValidationIssue, index: number) => (
-                    <p key={`${item.code}-${index}`} style={{ color: "#a12828" }}>{item.message}</p>
+                    <p className="app-error" key={`${item.code}-${index}`} role="alert">
+                      {item.message}
+                    </p>
                   ))}
                   {validation.preview.length > 0 && (
                     <details>
@@ -327,9 +367,16 @@ export default function DataUploadPage() {
           onClick={runAnalysis}
           style={{ ...button, background: canRun && !busy ? "#116149" : "#aab5b1", color: "white", cursor: canRun && !busy ? "pointer" : "not-allowed" }}
         >
-          Run Analysis
+          {busy ? (
+            <span className="app-loading">
+              <LoaderCircle className="app-spinner" size={14} aria-hidden="true" />
+              Analysing…
+            </span>
+          ) : (
+            "Run Analysis"
+          )}
         </button>
-        <span role="status">{message}</span>
+        <span aria-live="polite" role="status">{message}</span>
       </div>
 
       {analysis && (
@@ -342,15 +389,24 @@ export default function DataUploadPage() {
             {visibleTasks.map((task) => {
               const assessment = assessmentByTask.get(task.taskId);
               return (
-                <article key={task.taskId} style={card}>
+                <article className="app-card" key={task.taskId} style={card}>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
                     <div>
                       <strong>{task.action.replaceAll("_", " ")}</strong>
                       <h3 style={{ margin: "6px 0" }}>{task.skuId} · {task.storeId}</h3>
                     </div>
-                    <span>{feedback[task.taskId]?.status ?? task.status}</span>
+                    <span className="app-status app-status-waiting">
+                      <ClipboardCheck size={12} aria-hidden="true" />
+                      {(feedback[task.taskId]?.status ?? task.status).replaceAll("_", " ")}
+                    </span>
                   </div>
                   <p>{task.rationale}</p>
+                  <p>
+                    <MetricLabel description="A 0–100 explainable score based on sales gaps, demand, reported stock, and reconciliation signals.">
+                      Risk score
+                    </MetricLabel>
+                    : {assessment?.riskScore ?? "Unknown"}
+                  </p>
                   <p><strong>System on hand:</strong> {assessment?.systemOnHand ?? "Unknown"} units</p>
                   <ul>{task.evidence.slice(0, 5).map((item) => <li key={item}>{item}</li>)}</ul>
                   <p style={{ color: "#675b31" }}>{task.humanReviewDisclaimer}</p>
@@ -370,6 +426,20 @@ export default function DataUploadPage() {
           </div>
         </section>
       )}
-    </main>
+      {!analysis && (
+        <section className="app-empty">
+          <div>
+            <span className="app-empty-icon">
+              <FileUp size={25} aria-hidden="true" />
+            </span>
+            <h2>No analysis generated yet</h2>
+            <p>
+              Load the bundled demo or select all three required CSV files.
+              Validation must pass before local analysis can begin.
+            </p>
+          </div>
+        </section>
+      )}
+    </AppShell>
   );
 }

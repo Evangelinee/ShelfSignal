@@ -175,7 +175,10 @@ export default function HomePage() {
               <div className={styles.visualBody}>
                 <article className={`${styles.alertCard} ${styles.floatOne}`}>
                   <div className={styles.cardHeader}>
-                    <span className={styles.riskBadge}>
+                    <span
+                      className={styles.riskBadge}
+                      title="Risk score is a 0–100 explainable score based on sales gaps, demand, reported stock, and reconciliation signals."
+                    >
                       <AlertTriangle size={13} aria-hidden="true" />
                       High risk · 82
                     </span>
@@ -234,8 +237,12 @@ export default function HomePage() {
                       <span>Sales signal</span>
                       <span className={styles.downSignal}>−100%</span>
                     </div>
-                    <div className={styles.sparkline} aria-hidden="true">
-                      <svg viewBox="0 0 210 72" role="img">
+                    <div
+                      className={styles.sparkline}
+                      role="img"
+                      aria-label="Sales trend declines from typical activity to zero by today."
+                    >
+                      <svg viewBox="0 0 210 72" aria-hidden="true">
                         <title>
                           Sales trend declining to zero over eight days
                         </title>
@@ -280,8 +287,18 @@ export default function HomePage() {
                     </div>
                   </div>
                   <div className={styles.products}>
-                    <span>Biscuits <small>1.5× lift</small></span>
-                    <span>Sugar <small>1.2× lift</small></span>
+                    <span>
+                      Biscuits{" "}
+                      <small title="Lift compares observed co-purchase frequency with the frequency expected if the items were independent.">
+                        1.5× lift
+                      </small>
+                    </span>
+                    <span>
+                      Sugar{" "}
+                      <small title="Lift compares observed co-purchase frequency with the frequency expected if the items were independent.">
+                        1.2× lift
+                      </small>
+                    </span>
                     <span>+2 related</span>
                   </div>
                 </article>

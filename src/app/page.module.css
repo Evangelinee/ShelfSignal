@@ -23,6 +23,11 @@
   text-decoration: none;
 }
 
+.page a:focus-visible {
+  outline: 3px solid rgba(23, 109, 85, 0.34);
+  outline-offset: 4px;
+}
+
 .nav {
   position: absolute;
   z-index: 20;
@@ -401,6 +406,20 @@
   border: 1px solid rgba(24, 70, 56, 0.1);
   background: rgba(255, 255, 255, 0.96);
   box-shadow: 0 8px 24px rgba(36, 69, 58, 0.07);
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.alertCard:hover,
+.actionCard:hover,
+.trendCard:hover,
+.basketCard:hover,
+.problemCard:hover,
+.workflowCard:hover,
+.benefitCard:hover {
+  border-color: rgba(23, 109, 85, 0.24);
+  box-shadow: 0 14px 34px rgba(36, 69, 58, 0.1);
 }
 
 .alertCard {
@@ -757,6 +776,10 @@
   border-radius: 18px;
   background: #fff;
   box-shadow: 0 10px 30px rgba(35, 66, 56, 0.04);
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
 }
 
 .problemCard::after {
@@ -815,6 +838,10 @@
   border: 1px solid rgba(20, 74, 56, 0.11);
   border-radius: 18px;
   background: linear-gradient(155deg, #fff, #f7faf8);
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
 }
 
 .stepTop {
@@ -900,6 +927,16 @@
   overflow: hidden;
   border: 1px solid;
   border-radius: 20px;
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.problemCard:hover,
+.workflowCard:hover,
+.benefitCard:hover {
+  transform: translateY(-3px);
 }
 
 .benefitCard::after {

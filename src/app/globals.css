@@ -37,6 +37,16 @@ select {
   font: inherit;
 }
 
+input[type="file"],
+pre {
+  max-width: 100%;
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
@@ -200,6 +210,10 @@ button:disabled {
 
 .app-grid-4 {
   grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.app-dashboard-grid {
+  grid-template-columns: 1.4fr 0.8fr;
 }
 
 .app-card {
@@ -401,6 +415,9 @@ button:disabled {
 }
 
 .app-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   padding: 15px 17px;
   border: 1px solid #dde6e2;
   border-radius: 12px;
@@ -456,7 +473,8 @@ button:disabled {
   }
 
   .app-grid-3,
-  .app-grid-4 {
+  .app-grid-4,
+  .app-dashboard-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -481,7 +499,8 @@ button:disabled {
   }
 
   .app-grid-3,
-  .app-grid-4 {
+  .app-grid-4,
+  .app-dashboard-grid {
     grid-template-columns: 1fr;
   }
 

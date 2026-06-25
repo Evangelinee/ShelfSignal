@@ -69,7 +69,7 @@ export default function DashboardPage() {
         </article>
       </section>
 
-      <section className="app-grid" style={{ gridTemplateColumns: "1.4fr 0.8fr", marginTop: 18 }}>
+      <section className="app-grid app-dashboard-grid" style={{ marginTop: 18 }}>
         <article className="app-card">
           <h2>Exceptions by day</h2>
           <p className="app-muted" id="chart-summary">
