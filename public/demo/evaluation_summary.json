@@ -1,0 +1,17 @@
+{
+  "generatedAt": "2026-06-25T00:00:00.000Z",
+  "evaluationDataset": {
+    "injectedEventCount": 40,
+    "trueIssueCount": 32,
+    "nonIssueCount": 8
+  },
+  "metrics": {
+    "precisionAt10": 0,
+    "recall": 0.2188,
+    "rootCauseClassificationAccuracy": 0.35,
+    "meanRiskScoreTrueIssues": 44.4688,
+    "meanRiskScoreNonIssueRecords": 46.125,
+    "taskRecommendationAccuracy": 0.35
+  },
+  "disclaimer": "These metrics are measured against synthetic injected events, not real retailer outcomes."
+}
